@@ -592,6 +592,8 @@ patternProperties:
     deprecated: true
   "^fairphone,.*":
     description: Fairphone B.V.
+  "^fanke,.*":
+    description: Fanke
   "^faraday,.*":
     description: Faraday Technology Corporation
   "^fascontek,.*":

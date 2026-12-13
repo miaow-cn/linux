@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+/dts-v1/;
+#include "stm32h743.dtsi"
+#include "stm32h7-pinctrl.dtsi"
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "Fanke FK743M5-XIH6";
+	compatible = "fanke,fk743m5-xih6", "st,stm32h743";
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+	};
+
+	aliases {
+		serial0 = &usart1;
+		mmc0 = &sdmmc1;
+		spi0 = &quadspi;
+	};
+
+	/* U-Boot initializes FMC and SDRAM before entering Linux. */
+	memory@c0000000 {
+		device_type = "memory";
+		reg = <0xc0000000 0x02000000>;
+	};
+
+	reserved-memory {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		/* Uncached DMA allocations for SDMMC on Cortex-M7. */
+		dma-pool@c1f00000 {
+			compatible = "shared-dma-pool";
+			reg = <0xc1f00000 0x00100000>;
+			no-map;
+			linux,dma-default;
+		};
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led-status {
+			function = LED_FUNCTION_STATUS;
+			color = <LED_COLOR_ID_BLUE>;
+			gpios = <&gpioc 13 GPIO_ACTIVE_LOW>;
+			linux,default-trigger = "heartbeat";
+			default-state = "off";
+		};
+	};
+
+	v3v3: regulator-v3v3 {
+		compatible = "regulator-fixed";
+		regulator-name = "v3v3";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+	};
+
+	soc {
+		quadspi: spi@52005000 {
+			compatible = "st,stm32f469-qspi";
+			reg = <0x52005000 0x1000>, <0x90000000 0x800000>;
+			reg-names = "qspi", "qspi_mm";
+			interrupts = <92>;
+			clocks = <&rcc QUADSPI_CK>;
+			resets = <&rcc STM32H7_AHB3_RESET(QUADSPI)>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&qspi_pins>;
+			status = "okay";
+
+			flash@0 {
+				compatible = "jedec,spi-nor";
+				reg = <0>;
+				spi-max-frequency = <120000000>;
+				spi-rx-bus-width = <4>;
+				spi-tx-bus-width = <4>;
+			};
+		};
+	};
+};
+
+/* Keep the clock tree programmed by U-Boot; do not retune the PLLs. */
+&clk_hse {
+	clock-frequency = <25000000>;
+};
+
+&systick {
+	/delete-property/ clock-frequency;
+	clocks = <&rcc CPU_SYSTICK>;
+};
+
+&usart1 {
+	pinctrl-0 = <&usart1_pins_b>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&sdmmc1 {
+	pinctrl-names = "default", "opendrain", "sleep";
+	pinctrl-0 = <&sdmmc1_b4_pins_a>;
+	pinctrl-1 = <&sdmmc1_b4_od_pins_a>;
+	pinctrl-2 = <&sdmmc1_b4_sleep_pins_a>;
+	bus-width = <4>;
+	max-frequency = <50000000>;
+	broken-cd;
+	disable-wp;
+	no-1-8-v;
+	vmmc-supply = <&v3v3>;
+	status = "okay";
+};
+
+&sdmmc2 {
+	status = "disabled";
+};
+
+&dmamux1 {
+	status = "disabled";
+};
+
+&mdma1 {
+	status = "disabled";
+};
+
+&pinctrl {
+	qspi_pins: qspi-0 {
+		pins1 {
+			pinmux = <STM32_PINMUX('F', 6, AF9)>,
+				 <STM32_PINMUX('F', 7, AF9)>,
+				 <STM32_PINMUX('F', 8, AF10)>,
+				 <STM32_PINMUX('F', 9, AF10)>,
+				 <STM32_PINMUX('F', 10, AF9)>;
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <3>;
+		};
+
+		pins2 {
+			pinmux = <STM32_PINMUX('G', 6, AF10)>;
+			bias-pull-up;
+			drive-push-pull;
+			slew-rate = <3>;
+		};
+	};
+};

@@ -39,6 +39,7 @@ properties:
           - const: st,stm32f769
       - items:
           - enum:
+              - fanke,fk743m5-xih6
               - st,stm32h743i-disco
               - st,stm32h743i-eval
           - const: st,stm32h743
