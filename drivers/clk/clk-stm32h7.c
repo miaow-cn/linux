@@ -439,7 +439,7 @@ static unsigned long timer_ker_recalc_rate(struct clk_hw *hw,
 
 	timpre = (readl(base + RCC_CFGR) >> 15) & 0x01;
 
-	prescaler = (readl(base + RCC_D2CFGR) >> dppre_shift) & 0x03;
+	prescaler = (readl(base + RCC_D2CFGR) >> dppre_shift) & 0x07;
 
 	mul = 2;
 
