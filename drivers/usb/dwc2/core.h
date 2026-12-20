@@ -1073,6 +1073,7 @@ struct dwc2_hsotg {
 	bool bus_suspended;
 	unsigned int reset_phy_on_wake:1;
 	unsigned int need_phy_for_wake:1;
+	unsigned int force_b_session_valid:1;
 	unsigned int phy_off_for_suspend:1;
 	u16 frame_number;
 

@@ -10,10 +10,6 @@
 	model = "Fanke FK743M5-XIH6";
 	compatible = "fanke,fk743m5-xih6", "st,stm32h743";
 
-	chosen {
-		stdout-path = "serial0:115200n8";
-	};
-
 	aliases {
 		serial0 = &usart1;
 		mmc0 = &sdmmc1;
@@ -101,6 +97,21 @@
 	status = "okay";
 };
 
+&usbotg_fs {
+	assigned-clocks = <&rcc USB2OTG_CK>;
+	assigned-clock-parents = <&rcc RC48_CK>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&usb_fs_pins>;
+	dr_mode = "peripheral";
+	maximum-speed = "full-speed";
+	g-rx-fifo-size = <256>;
+	g-np-tx-fifo-size = <32>;
+	g-tx-fifo-size = <32 32 32 32 32 32 32 32>;
+	st,stm32h7-pwr = <&pwrcfg>;
+	snps,force-b-session-valid;
+	status = "okay";
+};
+
 &sdmmc1 {
 	pinctrl-names = "default", "opendrain", "sleep";
 	pinctrl-0 = <&sdmmc1_b4_pins_a>;
@@ -128,6 +139,15 @@
 };
 
 &pinctrl {
+	usb_fs_pins: usb-fs-0 {
+		pins {
+			pinmux = <STM32_PINMUX('A', 11, AF10)>,
+				 <STM32_PINMUX('A', 12, AF10)>;
+			bias-disable;
+			slew-rate = <3>;
+		};
+	};
+
 	qspi_pins: qspi-0 {
 		pins1 {
 			pinmux = <STM32_PINMUX('F', 6, AF9)>,

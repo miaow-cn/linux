@@ -972,9 +972,11 @@ static void __gs_console_push(struct gs_console *cons)
 		char buf[64];
 		size_t len;
 
-		len = sprintf(buf, "\n[missed %zu bytes]\n", cons->missed);
-		kfifo_in(&cons->buf, buf, len);
-		cons->missed = 0;
+		len = sprintf(buf, "\r\n[missed %zu bytes]\r\n", cons->missed);
+		if (kfifo_avail(&cons->buf) >= len) {
+			kfifo_in(&cons->buf, buf, len);
+			cons->missed = 0;
+		}
 	}
 
 	req->length = size;
@@ -1001,13 +1003,23 @@ static void gs_console_write(struct console *co,
 {
 	struct gs_console *cons = container_of(co, struct gs_console, console);
 	unsigned long flags;
-	size_t n;
 
 	spin_lock_irqsave(&cons->lock, flags);
 
-	n = kfifo_in(&cons->buf, buf, count);
-	if (n < count)
-		cons->missed += count - n;
+	while (count && kfifo_avail(&cons->buf)) {
+		const char *newline = memchr(buf, '\n', count);
+		size_t len = newline ? newline - buf : count;
+		size_t n = kfifo_in(&cons->buf, buf, len);
+
+		count -= n;
+		if (!newline || n != len || kfifo_avail(&cons->buf) < 2)
+			break;
+
+		kfifo_in(&cons->buf, "\r\n", 2);
+		buf = newline + 1;
+		count--;
+	}
+	cons->missed += count;
 
 	if (cons->req && !cons->req->length)
 		schedule_work(&cons->work);

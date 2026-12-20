@@ -3422,6 +3422,9 @@ void dwc2_hsotg_core_init_disconnected(struct dwc2_hsotg *hsotg,
 
 	dwc2_phy_init(hsotg, true);
 
+	if (hsotg->force_b_session_valid)
+		dwc2_set_bit(hsotg, GOTGCTL, GOTGCTL_BVALOEN | GOTGCTL_BVALOVAL);
+
 	dwc2_hsotg_init_fifo(hsotg);
 
 	if (!is_usb_reset) {

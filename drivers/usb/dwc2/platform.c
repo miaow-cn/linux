@@ -11,11 +11,13 @@
 #include <linux/clk.h>
 #include <linux/device.h>
 #include <linux/dma-mapping.h>
+#include <linux/mfd/syscon.h>
 #include <linux/of.h>
 #include <linux/mutex.h>
 #include <linux/platform_device.h>
 #include <linux/phy/phy.h>
 #include <linux/platform_data/s3c-hsotg.h>
+#include <linux/regmap.h>
 #include <linux/reset.h>
 
 #include <linux/usb/of.h>
@@ -25,6 +27,30 @@
 #include "debug.h"
 
 static const char dwc2_driver_name[] = "dwc2";
+
+#define STM32H7_PWR_CR3			0x0c
+#define STM32H7_PWR_CR3_USB33DEN	BIT(24)
+#define STM32H7_PWR_CR3_USBREGEN	BIT(25)
+#define STM32H7_PWR_CR3_USB33RDY	BIT(26)
+
+static int dwc2_stm32h7_enable_usb_supply(struct device *dev)
+{
+	struct regmap *pwr;
+	u32 val;
+	int ret;
+
+	pwr = syscon_regmap_lookup_by_phandle(dev->of_node, "st,stm32h7-pwr");
+	if (IS_ERR(pwr))
+		return PTR_ERR(pwr);
+
+	ret = regmap_set_bits(pwr, STM32H7_PWR_CR3,
+			      STM32H7_PWR_CR3_USBREGEN | STM32H7_PWR_CR3_USB33DEN);
+	if (ret)
+		return ret;
+
+	return regmap_read_poll_timeout(pwr, STM32H7_PWR_CR3, val,
+					val & STM32H7_PWR_CR3_USB33RDY, 10, 10000);
+}
 
 /*
  * Check the dr_mode against the module configuration and hardware
@@ -440,7 +466,10 @@ static int dwc2_driver_probe(struct platform_device *dev)
 {
 	struct dwc2_hsotg *hsotg;
 	struct resource *res;
+	bool has_stm32h7_pwr;
 	int retval;
+
+	has_stm32h7_pwr = of_property_present(dev->dev.of_node, "st,stm32h7-pwr");
 
 	hsotg = devm_kzalloc(&dev->dev, sizeof(*hsotg), GFP_KERNEL);
 	if (!hsotg)
@@ -470,6 +499,13 @@ static int dwc2_driver_probe(struct platform_device *dev)
 	if (retval)
 		return retval;
 
+	if (has_stm32h7_pwr) {
+		retval = dwc2_stm32h7_enable_usb_supply(&dev->dev);
+		if (retval)
+			return dev_err_probe(&dev->dev, retval,
+					     "failed to enable STM32H7 USB supply\n");
+	}
+
 	spin_lock_init(&hsotg->lock);
 
 	hsotg->vbus_supply = devm_regulator_get_optional(hsotg->dev, "vbus");
@@ -490,6 +526,9 @@ static int dwc2_driver_probe(struct platform_device *dev)
 	if (retval)
 		goto error;
 
+	hsotg->force_b_session_valid = hsotg->dr_mode == USB_DR_MODE_PERIPHERAL &&
+		of_property_read_bool(dev->dev.of_node, "snps,force-b-session-valid");
+
 	hsotg->need_phy_for_wake =
 		of_property_read_bool(dev->dev.of_node,
 				      "snps,need-phy-for-wake");
@@ -501,6 +540,10 @@ static int dwc2_driver_probe(struct platform_device *dev)
 	retval = dwc2_check_core_version(hsotg);
 	if (retval)
 		goto error;
+
+	if (has_stm32h7_pwr)
+		dwc2_writel(hsotg, dwc2_readl(hsotg, GUSBCFG) | GUSBCFG_PHYSEL,
+			    GUSBCFG);
 
 	/*
 	 * Reset before dwc2_get_hwparams() then it could get power-on real

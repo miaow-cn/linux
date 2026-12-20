@@ -46,6 +46,9 @@
 #define RCC_APB1HENR	0xEC
 #define RCC_APB2ENR	0xF0
 #define RCC_APB4ENR	0xF4
+#define RCC_AHB1LPENR	0x100
+
+#define RCC_AHB1LPENR_USB2OTGHSULPILPEN	BIT(28)
 
 static DEFINE_SPINLOCK(stm32rcc_lock);
 
@@ -102,7 +105,7 @@ static const char * const lptim_src2[] = {
 
 static const char * const cec_src[] = {"lse_ck", "lsi_ck", "csi_ker_div122" };
 
-static const char * const usbotg_src[] = {"pll1_q", "pll3_q", "rc48_ck" };
+static const char * const usbotg_src[] = { "off", "pll1_q", "pll3_q", "rc48_ck" };
 
 /* i2c 1,2,3 src */
 static const char * const i2c_src1[] = {
@@ -1219,6 +1222,15 @@ static void __init stm32h7_rcc_init(struct device_node *np)
 		goto err_free_clks;
 	}
 
+	/* USB2 uses the internal FS PHY in stm32h743.
+	 * Although this bit is present, there is no USB_PHY2 clock and
+	 * whatever value is written to it has no effect.
+	 * If the CPU enters WFI/WFE, this bit must be cleared to avoid
+	 * USB communication failure.
+	 */
+	writel(readl(base + RCC_AHB1LPENR) & ~RCC_AHB1LPENR_USB2OTGHSULPILPEN,
+	       base + RCC_AHB1LPENR);
+
 	pdrm = syscon_regmap_lookup_by_phandle(np, "st,syscfg");
 	if (IS_ERR(pdrm))
 		pr_warn("%s: Unable to get syscfg\n", __func__);
@@ -1241,7 +1253,10 @@ static void __init stm32h7_rcc_init(struct device_node *np)
 	clk_hw_register_fixed_rate(NULL, "clk-hsi", NULL, 0, 64000000);
 	clk_hw_register_fixed_rate(NULL, "clk-csi", NULL, 0, 4000000);
 	clk_hw_register_fixed_rate(NULL, "clk-lsi", NULL, 0, 32000);
-	clk_hw_register_fixed_rate(NULL, "clk-rc48", NULL, 0, 48000);
+	clk_hw_register_fixed_rate(NULL, "clk-rc48", NULL, 0, 48000000);
+
+	/* Not a real clock. For use of muxes that can select disabled or off */
+	clk_hw_register_fixed_rate(NULL, "off", NULL, 0, 0);
 
 	/* This clock is coming from outside. Frequencies unknown */
 	hws[CK_DSI_PHY] = clk_hw_register_fixed_rate(NULL, "ck_dsi_phy", NULL,
@@ -1350,9 +1365,6 @@ static void __init stm32h7_rcc_init(struct device_node *np)
 				c_cfg.gate_hw, c_cfg.gate_ops,
 				kclk[n].flags);
 	}
-
-	/* RTC clock (default state is off) */
-	clk_hw_register_fixed_rate(NULL, "off", NULL, 0, 0);
 
 	get_cfg_composite_div(&rtc_clk_cfg, &rtc_clk, &c_cfg, &stm32rcc_lock);
 

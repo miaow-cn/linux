@@ -90,6 +90,10 @@ static bool use_acm = true;
 module_param(use_acm, bool, 0);
 MODULE_PARM_DESC(use_acm, "Use CDC ACM, default=yes");
 
+static bool bus_powered;
+module_param(bus_powered, bool, 0);
+MODULE_PARM_DESC(bus_powered, "Advertise the gadget as bus-powered");
+
 static bool use_obex = false;
 module_param(use_obex, bool, 0);
 MODULE_PARM_DESC(use_obex, "Use CDC OBEX, default=no");
@@ -203,6 +207,9 @@ static int gs_bind(struct usb_composite_dev *cdev)
 	device_desc.iProduct = strings_dev[USB_GADGET_PRODUCT_IDX].id;
 	status = strings_dev[STRING_DESCRIPTION_IDX].id;
 	serial_config_driver.iConfiguration = status;
+
+	if (bus_powered)
+		serial_config_driver.bmAttributes &= ~USB_CONFIG_ATT_SELFPOWER;
 
 	if (gadget_is_otg(cdev->gadget)) {
 		if (!otg_desc[0]) {

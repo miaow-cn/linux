@@ -130,6 +130,16 @@ properties:
     description: reference to the VBUS and ID sensing comparators supply, in
       order to perform OTG operation, used on STM32MP15 SoCs.
 
+  st,stm32h7-pwr:
+    $ref: /schemas/types.yaml#/definitions/phandle
+    description: STM32H7 PWR syscon for boards using the internal USB regulator.
+
+  snps,force-b-session-valid:
+    type: boolean
+    description:
+      Treat the B-session as valid in fixed peripheral mode when the board
+      is powered by the USB connector and has no VBUS sensing.
+
   dr_mode: true
 
   otg-rev: true
