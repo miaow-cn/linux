@@ -77,6 +77,20 @@
 			clocks = <&rcc TIM5_CK>;
 		};
 
+		timers12: timers@40001800 {
+			compatible = "st,stm32-timers";
+			reg = <0x40001800 0x400>;
+			clocks = <&rcc TIM12_CK>;
+			clock-names = "int";
+			status = "disabled";
+
+			tim12_pwm: pwm {
+				compatible = "st,stm32-pwm";
+				#pwm-cells = <3>;
+				status = "disabled";
+			};
+		};
+
 		lptimer1: timer@40002400 {
 			#address-cells = <1>;
 			#size-cells = <0>;

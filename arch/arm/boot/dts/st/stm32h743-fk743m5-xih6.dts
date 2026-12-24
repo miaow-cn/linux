@@ -27,10 +27,10 @@
 		#size-cells = <1>;
 		ranges;
 
-		/* Uncached DMA allocations for SDMMC on Cortex-M7. */
-		dma-pool@c1f00000 {
+		/* Uncached DMA for SDMMC and the RGB565 scanout buffer. */
+		dma-pool@c1e00000 {
 			compatible = "shared-dma-pool";
-			reg = <0xc1f00000 0x00100000>;
+			reg = <0xc1e00000 0x00200000>;
 			no-map;
 			linux,dma-default;
 		};
@@ -54,6 +54,43 @@
 		regulator-min-microvolt = <3300000>;
 		regulator-max-microvolt = <3300000>;
 		regulator-always-on;
+	};
+
+	backlight: backlight {
+		compatible = "pwm-backlight";
+		pwms = <&tim12_pwm 0 1000000 0>;
+		brightness-levels = <0 100>;
+		num-interpolated-steps = <100>;
+		default-brightness-level = <40>;
+		power-supply = <&v3v3>;
+	};
+
+	panel {
+		compatible = "innolux,at070tn83", "panel-dpi";
+		backlight = <&backlight>;
+		power-supply = <&v3v3>;
+
+		panel-timing {
+			clock-frequency = <33000000>;
+			hactive = <800>;
+			vactive = <480>;
+			hfront-porch = <200>;
+			hback-porch = <80>;
+			hsync-len = <1>;
+			vfront-porch = <22>;
+			vback-porch = <40>;
+			vsync-len = <1>;
+			hsync-active = <0>;
+			vsync-active = <0>;
+			de-active = <1>;
+			pixelclk-active = <1>;
+		};
+
+		port {
+			panel_in: endpoint {
+				remote-endpoint = <&ltdc_out>;
+			};
+		};
 	};
 
 	soc {
@@ -130,6 +167,28 @@
 	status = "disabled";
 };
 
+&ltdc {
+	pinctrl-names = "default";
+	pinctrl-0 = <&ltdc_pins>;
+	status = "okay";
+
+	port {
+		ltdc_out: endpoint {
+			remote-endpoint = <&panel_in>;
+		};
+	};
+};
+
+&timers12 {
+	status = "okay";
+};
+
+&tim12_pwm {
+	pinctrl-names = "default";
+	pinctrl-0 = <&lcd_pwm_pins>;
+	status = "okay";
+};
+
 &dmamux1 {
 	status = "disabled";
 };
@@ -139,6 +198,50 @@
 };
 
 &pinctrl {
+	ltdc_pins: ltdc-0 {
+		pins {
+			pinmux = <STM32_PINMUX('G', 10, AF9)>,
+				 <STM32_PINMUX('H', 4, AF9)>,
+				 <STM32_PINMUX('H', 15, AF14)>,
+				 <STM32_PINMUX('I', 12, AF14)>,
+				 <STM32_PINMUX('I', 13, AF14)>,
+				 <STM32_PINMUX('I', 14, AF14)>,
+				 <STM32_PINMUX('I', 15, AF14)>,
+				 <STM32_PINMUX('J', 0, AF14)>,
+				 <STM32_PINMUX('J', 1, AF14)>,
+				 <STM32_PINMUX('J', 2, AF14)>,
+				 <STM32_PINMUX('J', 3, AF14)>,
+				 <STM32_PINMUX('J', 4, AF14)>,
+				 <STM32_PINMUX('J', 5, AF14)>,
+				 <STM32_PINMUX('J', 6, AF14)>,
+				 <STM32_PINMUX('J', 7, AF14)>,
+				 <STM32_PINMUX('J', 8, AF14)>,
+				 <STM32_PINMUX('J', 9, AF14)>,
+				 <STM32_PINMUX('J', 12, AF14)>,
+				 <STM32_PINMUX('J', 13, AF14)>,
+				 <STM32_PINMUX('J', 14, AF14)>,
+				 <STM32_PINMUX('J', 15, AF14)>,
+				 <STM32_PINMUX('K', 1, AF14)>,
+				 <STM32_PINMUX('K', 2, AF14)>,
+				 <STM32_PINMUX('K', 3, AF14)>,
+				 <STM32_PINMUX('K', 4, AF14)>,
+				 <STM32_PINMUX('K', 5, AF14)>,
+				 <STM32_PINMUX('K', 6, AF14)>,
+				 <STM32_PINMUX('K', 7, AF14)>;
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <3>;
+		};
+	};
+
+	lcd_pwm_pins: lcd-pwm-0 {
+		pins {
+			pinmux = <STM32_PINMUX('H', 6, AF2)>;
+			bias-disable;
+			drive-push-pull;
+		};
+	};
+
 	usb_fs_pins: usb-fs-0 {
 		pins {
 			pinmux = <STM32_PINMUX('A', 11, AF10)>,
