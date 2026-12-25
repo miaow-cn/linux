@@ -430,6 +430,7 @@
 		syscfg: syscon@58000400 {
 			compatible = "st,stm32-syscfg", "syscon";
 			reg = <0x58000400 0x400>;
+			clocks = <&rcc SYSCFG_CK>;
 		};
 
 		spi6: spi@58001400 {

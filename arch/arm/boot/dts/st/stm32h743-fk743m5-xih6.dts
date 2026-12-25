@@ -65,6 +65,28 @@
 		power-supply = <&v3v3>;
 	};
 
+	i2c {
+		compatible = "i2c-gpio";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		scl-gpios = <&gpiog 3 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		sda-gpios = <&gpiog 7 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		i2c-gpio,delay-us = <5>;
+
+		touchscreen@5d {
+			compatible = "goodix,gt911";
+			reg = <0x5d>;
+			interrupt-parent = <&gpioi>;
+			interrupts = <11 IRQ_TYPE_EDGE_FALLING>;
+			irq-gpios = <&gpioi 11 GPIO_ACTIVE_HIGH>;
+			reset-gpios = <&gpioi 10 GPIO_ACTIVE_HIGH>;
+			AVDD28-supply = <&v3v3>;
+			VDDIO-supply = <&v3v3>;
+			touchscreen-size-x = <800>;
+			touchscreen-size-y = <480>;
+		};
+	};
+
 	panel {
 		compatible = "innolux,at070tn83", "panel-dpi";
 		backlight = <&backlight>;
