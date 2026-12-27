@@ -8,4 +8,8 @@
 # ccflags-y := -DDEBUG
 # asflags-y := -DDEBUG
 
+ifeq ($(CONFIG_CPU_V7M),y)
+obj-y		+= vfp-v7m.o
+else
 obj-y		+= vfpmodule.o vfphw.o vfpsingle.o vfpdouble.o
+endif

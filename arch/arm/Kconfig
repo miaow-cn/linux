@@ -1704,10 +1704,12 @@ config FPE_FASTFPE
 
 config VFP
 	bool "VFP-format floating point maths"
-	depends on CPU_V6 || CPU_V6K || CPU_ARM926T || CPU_V7 || CPU_FEROCEON
+	depends on CPU_V6 || CPU_V6K || CPU_ARM926T || CPU_V7 || CPU_FEROCEON || \
+		   MACH_STM32H743
 	help
 	  Say Y to include VFP support code in the kernel. This is needed
-	  if your hardware includes a VFP unit.
+	  if your hardware includes a VFP unit. On Cortex-M, this supports
+	  the STM32H743's double-precision FPv5-D16 unit.
 
 	  Please see <file:Documentation/arch/arm/vfp/release-notes.rst> for
 	  release notes and additional status information.

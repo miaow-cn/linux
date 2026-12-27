@@ -127,6 +127,13 @@ __v7m_setup_cont:
 	@ SVC to switch to handler mode. Notice that this requires sp to
 	@ point to writeable memory because the processor saves
 	@ some registers to the stack.
+#ifdef CONFIG_VFP
+	@ Keep the bootstrap SVC frame basic even if firmware used the FPU.
+	mrs	r1, control
+	bic	r1, r1, #V7M_CONTROL_FPCA
+	msr	control, r1
+	isb
+#endif
 	badr	r1, 1f
 	ldr	r5, [r12, #11 * 4]	@ read the SVC vector entry
 	str	r1, [r12, #11 * 4]	@ write the temporary SVC vector entry
